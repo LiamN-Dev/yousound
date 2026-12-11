@@ -145,11 +145,11 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen relative bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 selection:bg-blue-600/30 selection:text-blue-900 dark:selection:text-blue-200 transition-colors">
+    <div className="yousound-orbit-app min-h-screen relative text-slate-900 dark:text-slate-100 selection:bg-violet-600/30 selection:text-violet-950 dark:selection:text-violet-100 transition-colors">
       {/* Subtle Studio Ambient Lighting in Dark Mode */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 hidden dark:block">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-blue-600/[0.06] rounded-full blur-[140px]" />
-        <div className="absolute top-1/3 -right-20 w-[500px] h-[500px] bg-indigo-600/[0.04] rounded-full blur-[150px]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-violet-500/[0.08] rounded-full blur-[140px]" />
+        <div className="absolute top-1/3 -right-20 w-[500px] h-[500px] bg-cyan-500/[0.035] rounded-full blur-[150px]" />
       </div>
 
       {/* Top Bar with Navigation & Theme Toggle */}
@@ -168,7 +168,7 @@ const MainAppContent: React.FC = () => {
       </div>
 
       {/* Main View Area */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="relative z-10 max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'library' && (
           <div className="space-y-6 pb-28">
             {spotlightConfig.enabled ? (
