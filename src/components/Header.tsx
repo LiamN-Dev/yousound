@@ -100,10 +100,10 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-white font-extrabold text-[10px] uppercase tracking-wider border border-white/30 shadow-xs">
-                {bannerConfig.versionName || 'YouSong'}
+                {bannerConfig.versionName || 'YouSound'}
               </span>
               <span className="font-bold text-white drop-shadow-xs hidden sm:inline text-xs">
-                {bannerConfig.sloganText || 'School Audio Stream Hub'}
+                {bannerConfig.sloganText || 'A quieter kind of music hub'}
               </span>
             </div>
 
@@ -153,8 +153,8 @@ export const Header: React.FC<HeaderProps> = ({
       )}
 
       {/* 3. Main Sticky Header Navigation */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#090d16]/95 border-b border-slate-200 dark:border-white/[0.08] backdrop-blur-xl transition-colors shadow-xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <header className="yousound-floating-nav sticky top-3 z-40 mx-auto w-[calc(100%-1.5rem)] max-w-[1480px] rounded-[26px] bg-white/80 dark:bg-[#11111b]/80 border border-slate-200/70 dark:border-white/[0.09] backdrop-blur-2xl transition-all shadow-xl">
+        <div className="max-w-[1480px] mx-auto px-3 sm:px-5 lg:px-7">
           <div className="flex items-center justify-between h-16 gap-3">
             {/* Zone 1: Logo & App Brand (Compact & shrink-0) */}
             <div className="flex items-center gap-3 shrink-0">
@@ -162,15 +162,15 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => setActiveTab('library')}
                 className="flex items-center gap-2.5 text-left group"
               >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600/10 dark:bg-blue-600/20 border border-blue-500/30 flex items-center justify-center transition-all group-hover:scale-105 shadow-xs shrink-0">
-                  <Music2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-violet-500/20 to-cyan-400/10 dark:from-violet-400/20 dark:to-cyan-300/10 border border-violet-400/30 flex items-center justify-center transition-all group-hover:scale-105 shadow-sm shrink-0">
+                  <Music2 className="w-5 h-5 text-violet-600 dark:text-violet-300" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                      YouSong
+                    <span className="text-base sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white font-display">
+                      YouSound
                     </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20 hidden sm:inline">
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-violet-50 dark:bg-violet-400/10 text-violet-700 dark:text-violet-200 border border-violet-200 dark:border-violet-400/20 hidden sm:inline">
                       Hub
                     </span>
                   </div>
