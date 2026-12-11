@@ -206,6 +206,25 @@ function methodMatches(rule: string, method: string) {
 
 export function enforcePolicy(req: Request, res: Response, next: NextFunction) {
   const url = req.originalUrl.split('?')[0].replace(/\/+$/, '');
+
+  // Owner-controlled emergency lockdown. The only API routes left open are the
+  // read-only status endpoints and logout. Recovery is performed in Render,
+  // never through a hidden client-side code or authentication bypass.
+  if (process.env.EMERGENCY_MAINTENANCE_MODE === 'true') {
+    const allowedDuringLockdown =
+      (req.method === 'GET' && /^\/api\/(status|health|maintenance)$/.test(url)) ||
+      (req.method === 'POST' && url === '/api/auth/logout');
+    if (!allowedDuringLockdown) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Retry-After', '300');
+      return res.status(503).json({
+        success: false,
+        error: 'YouSound is temporarily offline for emergency maintenance.',
+        code: 'EMERGENCY_MAINTENANCE',
+      });
+    }
+  }
+
   let level: Level = 'member';
   for (const [m, re, lvl] of RULES) {
     if (methodMatches(m, req.method) && re.test(url)) {
