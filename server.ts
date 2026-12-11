@@ -2857,7 +2857,8 @@ app.get('/api/chat/messages/:threadId', async (req: Request, res: Response) => {
     const limit = Number.isFinite(requestedLimit)
       ? Math.min(100, Math.max(1, requestedLimit))
       : 60;
-    const messages = await getChatMessagesDb(threadId, limit);
+    const beforeCreatedAt = typeof req.query.before === 'string' ? req.query.before : undefined;
+    const messages = await getChatMessagesDb(threadId, limit, beforeCreatedAt);
     res.setHeader('Cache-Control', 'private, no-store');
     res.json({ messages });
   } catch (error: any) {
