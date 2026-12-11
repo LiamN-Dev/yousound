@@ -194,7 +194,7 @@ export const AdminDatabaseManager: React.FC = () => {
             </span>
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Your platform has been transitioned away from Firebase database dependencies. YouSong now runs on standard relational PostgreSQL, perfectly suited for <strong>Supabase</strong>, <strong>Neon</strong>, or any self-hosted PostgreSQL database.
+            Your platform has been transitioned away from Firebase database dependencies. YouSound now runs on standard relational PostgreSQL, perfectly suited for <strong>Supabase</strong>, <strong>Neon</strong>, or any self-hosted PostgreSQL database.
           </p>
         </div>
       </div>
