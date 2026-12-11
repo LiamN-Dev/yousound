@@ -366,21 +366,21 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   color: #fff !important;
 }
 
-.yousound-orbit-app .hover\\:bg-blue-500:hover,
-.yousound-orbit-app .hover\\:bg-blue-600:hover {
+.yousound-orbit-app .hover\:bg-blue-500:hover,
+.yousound-orbit-app .hover\:bg-blue-600:hover {
   background-image: linear-gradient(135deg, #6d28d9, #4f46e5) !important;
   background-color: #5b21b6 !important;
 }
 
 .yousound-orbit-app .text-blue-600,
 .yousound-orbit-app .text-blue-500,
-.yousound-orbit-app .dark\\:text-blue-400,
-.yousound-orbit-app .dark\\:text-blue-300 {
+.yousound-orbit-app .dark\:text-blue-400,
+.yousound-orbit-app .dark\:text-blue-300 {
   color: #8b5cf6 !important;
 }
 
-html.dark .yousound-orbit-app .dark\\:text-blue-400,
-html.dark .yousound-orbit-app .dark\\:text-blue-300 {
+html.dark .yousound-orbit-app .dark\:text-blue-400,
+html.dark .yousound-orbit-app .dark\:text-blue-300 {
   color: #c4b5fd !important;
 }
 
