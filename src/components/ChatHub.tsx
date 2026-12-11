@@ -146,6 +146,7 @@ export const ChatHub: React.FC = () => {
       (selectedThread.user1Id === currentUser.id || selectedThread.user2Id === currentUser.id);
     if (!isParticipant) {
       setMessages([]);
+      setHasOlderMessages(false);
       return;
     }
 
@@ -180,6 +181,7 @@ export const ChatHub: React.FC = () => {
   // Load messages when the selected personal conversation changes.
   useEffect(() => {
     setMessages([]);
+    setHasOlderMessages(false);
     if (activeThreadId) {
       loadActiveMessages();
       if (currentUser) {
