@@ -435,11 +435,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     checkUnread();
-    // ChatSideNotification already checks thread previews every 15 seconds.
-    // Keep this separate badge count at 60 seconds to avoid duplicate DB reads.
+    // Notifications refresh lightweight thread previews every 60 seconds.
+    // Keep the separate badge query at 120 seconds to reduce duplicate thread reads.
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') checkUnread();
-    }, 60000);
+    }, 120000);
     return () => clearInterval(interval);
   }, [currentUser]);
 
