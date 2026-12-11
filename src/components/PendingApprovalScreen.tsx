@@ -20,7 +20,7 @@ export const PendingApprovalScreen: React.FC = () => {
         const updated = await checkUserApproval(currentUser.id);
         if (updated?.isApproved && isMounted) {
           setIsApprovedSuccess(true);
-          setStatusMessage('Account approved! Entering YouSong...');
+          setStatusMessage('Account approved! Entering YouSound...');
         }
       } catch {}
     }, 2000);
