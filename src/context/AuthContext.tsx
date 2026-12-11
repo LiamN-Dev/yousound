@@ -128,17 +128,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = storage.subscribe(() => {
       refreshState();
     });
-    // The previous 15-second timer re-read nine database-backed endpoints per tab.
-    // Refresh every 2 minutes only while the tab is visible and a user is signed in.
+
+    // One initial sync for an existing signed-in session. Signed-out visitors only
+    // need the small maintenance response, not the full nine-endpoint library sync.
+    if (storage.getCurrentSessionUser()) {
+      storage.syncWithServer().then(refreshState).catch(() => {});
+    } else {
+      fetch('/api/maintenance', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.maintenance) setMaintenanceState(data.maintenance);
+        })
+        .catch(() => {});
+    }
+
+    // Refresh the full library less often; the previous cadence was expensive because
+    // each sync reads nine database-backed endpoints for every open tab.
     let lastBackgroundSync = Date.now();
     const maybeSyncVisibleTab = () => {
       if (document.visibilityState !== 'visible') return;
       if (!storage.getCurrentSessionUser()) return;
-      if (Date.now() - lastBackgroundSync < 30000) return;
+      if (Date.now() - lastBackgroundSync < 300000) return;
       lastBackgroundSync = Date.now();
       storage.syncWithServer().catch(() => {});
     };
-    const interval = setInterval(maybeSyncVisibleTab, 120000);
+    const interval = setInterval(maybeSyncVisibleTab, 300000);
     document.addEventListener('visibilitychange', maybeSyncVisibleTab);
     const expInterval = setInterval(() => {
       const liveUser = storage.getCurrentSessionUser();
