@@ -84,6 +84,31 @@ const MainAppContent: React.FC = () => {
     }
   }, [dynamicGenres, selectedGenre]);
 
+  // Filter songs by title, artist, genre, or tags (pinned songs stick to top!)
+  const filteredSongs = useMemo(() => {
+    return allSongs
+      .filter((song) => {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesSearch =
+          !q ||
+          song.title.toLowerCase().includes(q) ||
+          song.artist.toLowerCase().includes(q) ||
+          song.genre.toLowerCase().includes(q) ||
+          (song.tags && song.tags.some((t) => t.toLowerCase().includes(q))) ||
+          (song.typeMood && song.typeMood.toLowerCase().includes(q));
+
+        const matchesGenre =
+          selectedGenre === 'All' || song.genre.toLowerCase() === selectedGenre.toLowerCase();
+
+        return matchesSearch && matchesGenre;
+      })
+      .sort((a, b) => {
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        return 0;
+      });
+  }, [allSongs, searchQuery, selectedGenre]);
+
   // A hosting-dashboard emergency lock must be visible even when the visitor is logged out.
   if (maintenanceState.emergency) {
     return <MaintenanceScreen onOpenAdminAuth={() => setIsAuthOpen(true)} />;
@@ -113,31 +138,6 @@ const MainAppContent: React.FC = () => {
       </>
     );
   }
-
-  // Filter songs by title, artist, genre, or tags (pinned songs stick to top!)
-  const filteredSongs = useMemo(() => {
-    return allSongs
-      .filter((song) => {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesSearch =
-          !q ||
-          song.title.toLowerCase().includes(q) ||
-          song.artist.toLowerCase().includes(q) ||
-          song.genre.toLowerCase().includes(q) ||
-          (song.tags && song.tags.some((t) => t.toLowerCase().includes(q))) ||
-          (song.typeMood && song.typeMood.toLowerCase().includes(q));
-
-        const matchesGenre =
-          selectedGenre === 'All' || song.genre.toLowerCase() === selectedGenre.toLowerCase();
-
-        return matchesSearch && matchesGenre;
-      })
-      .sort((a, b) => {
-        if (a.isPinned && !b.isPinned) return -1;
-        if (!a.isPinned && b.isPinned) return 1;
-        return 0;
-      });
-  }, [allSongs, searchQuery, selectedGenre]);
 
   const handleOpenPlaylistModal = (song: Song | null) => {
     setPlaylistSongTarget(song);
