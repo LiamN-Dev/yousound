@@ -55,7 +55,7 @@ export const INITIAL_BANNER: BannerConfig = {
   colorTheme: 'cyan-violet',
   ribbonEnabled: true,
   ribbonNotice:
-    'YouSong Active: All audio streams are uploaded, ad-free, and curated for listening.',
+    'YouSound Active: All audio streams are uploaded, ad-free, and curated for listening.',
 };
 
 export const INITIAL_REQUESTS: SongRequest[] = [
