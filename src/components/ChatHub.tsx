@@ -152,7 +152,7 @@ export const ChatHub: React.FC = () => {
     }
   }, [activeThreadId, currentUser, threads, isAdmin, adminViewMode]);
 
-  // Poll less aggressively. Chat previews refresh every 30 seconds while visible;
+  // Poll less aggressively. Chat previews refresh once per minute while visible;
   // the notification component is separately throttled and pauses while Chat is open.
   useEffect(() => {
     const refreshVisibleChat = () => {
@@ -161,7 +161,7 @@ export const ChatHub: React.FC = () => {
       loadActiveMessages();
     };
     refreshVisibleChat();
-    const interval = setInterval(refreshVisibleChat, 30000);
+    const interval = setInterval(refreshVisibleChat, 60000);
     document.addEventListener('visibilitychange', refreshVisibleChat);
     return () => {
       clearInterval(interval);
