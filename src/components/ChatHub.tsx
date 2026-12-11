@@ -84,6 +84,11 @@ export const ChatHub: React.FC = () => {
   const activeMessageRequestRef = useRef(0);
   const preserveScrollOnNextMessageUpdateRef = useRef(false);
   const previousMessagesScrollHeightRef = useRef(0);
+  const threadsRef = useRef<ChatThread[]>(threads);
+
+  useEffect(() => {
+    threadsRef.current = threads;
+  }, [threads]);
 
   // Check if a thread has unread incoming messages
   const isThreadUnread = (th: ChatThread) => {
@@ -140,7 +145,7 @@ export const ChatHub: React.FC = () => {
       setHasOlderMessages(false);
       return;
     }
-    const selectedThread = threads.find((thread) => thread.id === activeThreadId);
+    const selectedThread = threadsRef.current.find((thread) => thread.id === activeThreadId);
     const isParticipant =
       selectedThread &&
       (selectedThread.user1Id === currentUser.id || selectedThread.user2Id === currentUser.id);
@@ -159,15 +164,14 @@ export const ChatHub: React.FC = () => {
     } catch (e) {
       console.error('Failed to load messages:', e);
     }
-  }, [activeThreadId, currentUser, threads, isAdmin, adminViewMode]);
+  }, [activeThreadId, currentUser, isAdmin, adminViewMode]);
 
-  // Poll less aggressively. Chat previews refresh once per minute while visible;
-  // the notification component is separately throttled and pauses while Chat is open.
+  // Refresh the thread list once per minute. The selected conversation gets
+  // its own timer, avoiding duplicate history fetches when thread previews refresh.
   useEffect(() => {
     const refreshVisibleChat = () => {
       if (document.visibilityState !== 'visible') return;
       loadChatData();
-      loadActiveMessages();
     };
     refreshVisibleChat();
     const interval = setInterval(refreshVisibleChat, 60000);
@@ -176,7 +180,20 @@ export const ChatHub: React.FC = () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', refreshVisibleChat);
     };
-  }, [loadChatData, loadActiveMessages]);
+  }, [loadChatData]);
+
+  useEffect(() => {
+    const refreshVisibleMessages = () => {
+      if (document.visibilityState !== 'visible') return;
+      loadActiveMessages();
+    };
+    const interval = setInterval(refreshVisibleMessages, 60000);
+    document.addEventListener('visibilitychange', refreshVisibleMessages);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshVisibleMessages);
+    };
+  }, [loadActiveMessages]);
 
   // Load messages when the selected personal conversation changes.
   useEffect(() => {
