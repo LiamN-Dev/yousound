@@ -2847,7 +2847,12 @@ app.get('/api/chat/messages/:threadId', async (req: Request, res: Response) => {
         return res.status(403).json({ error: 'You are not part of this conversation' });
       }
     }
-    const messages = await getChatMessagesDb(threadId);
+    const requestedLimit = Number.parseInt(String(req.query.limit || '60'), 10);
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 60;
+    const messages = await getChatMessagesDb(threadId, limit);
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ messages });
   } catch (error: any) {
     console.error('Get messages error:', error);
@@ -2870,7 +2875,7 @@ app.delete('/api/chat/messages/:id', async (req: Request, res: Response) => {
 // Admin master feed across all conversations for live moderation
 app.get('/api/chat/messages-all', async (_req: Request, res: Response) => {
   try {
-    const messages = await getAllChatMessagesDb(150);
+    const messages = await getAllChatMessagesDb(100);
     res.json({ messages });
   } catch (error: any) {
     console.error('Get all messages error:', error);
