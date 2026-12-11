@@ -62,7 +62,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ onOpenAdmi
         {/* Top App Version Name */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs text-blue-300 mb-6">
           <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-          <span>YouSong Studio</span>
+          <span>YouSound Studio</span>
         </div>
 
         {/* Center Icon */}
