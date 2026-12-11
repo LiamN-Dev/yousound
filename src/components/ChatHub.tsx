@@ -581,6 +581,8 @@ export const ChatHub: React.FC = () => {
                     setMessages([]);
                     setThreads([]);
                     setAllModerationMessages([]);
+                    setInspectingThread(null);
+                    setInspectMessages([]);
                     setAdminViewMode('oversight');
                   }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
@@ -603,6 +605,8 @@ export const ChatHub: React.FC = () => {
                     setMessages([]);
                     setThreads([]);
                     setAllModerationMessages([]);
+                    setInspectingThread(null);
+                    setInspectMessages([]);
                     setAdminViewMode('messages');
                   }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
