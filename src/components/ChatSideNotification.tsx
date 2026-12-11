@@ -34,8 +34,8 @@ export const ChatSideNotification: React.FC<ChatSideNotificationProps> = ({
       try {
         const threads = await storage.getChatThreads(currentUser.id);
         for (const th of threads || []) {
-          // chat_threads already stores the latest message preview. Do not fetch the
-          // entire chat_messages history every few seconds just to discover one message.
+          // chat_threads already stores the latest message preview. A preview read is
+          // sufficient; do not fetch full chat_messages history to detect new activity.
           if (!th.lastMessage || !th.lastMessageAt || !th.lastMessageSender || th.lastMessageSender === currentUser.username) continue;
           const latestId = `${th.id}:${th.lastMessageAt}:${th.lastMessage}`;
 
