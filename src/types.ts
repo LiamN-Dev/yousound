@@ -136,6 +136,8 @@ export interface MaintenanceState {
   hasCountdown?: boolean;
   estimatedFinishTime?: string | null; // ISO string e.g. "2026-10-03T18:00:00.000Z"
   autoDisableOnCountdown?: boolean;
+  /** True when the emergency lock is being controlled from the hosting dashboard. */
+  emergency?: boolean;
 }
 
 export type BannerColorTheme =
