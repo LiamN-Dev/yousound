@@ -36,6 +36,8 @@ export const ChatHub: React.FC = () => {
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false);
   const [allModerationMessages, setAllModerationMessages] = useState<ChatMessage[]>([]);
   const [feedSearchQuery, setFeedSearchQuery] = useState('');
   const [pairingBlocks, setPairingBlocks] = useState<ChatPairingBlock[]>([]);
@@ -80,6 +82,8 @@ export const ChatHub: React.FC = () => {
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const prevMessagesLengthRef = useRef(0);
   const activeMessageRequestRef = useRef(0);
+  const preserveScrollOnNextMessageUpdateRef = useRef(false);
+  const previousMessagesScrollHeightRef = useRef(0);
 
   // Check if a thread has unread incoming messages
   const isThreadUnread = (th: ChatThread) => {
@@ -133,6 +137,7 @@ export const ChatHub: React.FC = () => {
     const requestId = ++activeMessageRequestRef.current;
     if (!activeThreadId || !currentUser || (isAdmin && adminViewMode === 'oversight')) {
       setMessages([]);
+      setHasOlderMessages(false);
       return;
     }
     const selectedThread = threads.find((thread) => thread.id === activeThreadId);
@@ -146,7 +151,10 @@ export const ChatHub: React.FC = () => {
 
     try {
       const msgs = await storage.getChatMessages(activeThreadId, 60);
-      if (requestId === activeMessageRequestRef.current) setMessages(msgs);
+      if (requestId === activeMessageRequestRef.current) {
+        setMessages(msgs);
+        setHasOlderMessages(msgs.length === 60);
+      }
     } catch (e) {
       console.error('Failed to load messages:', e);
     }
@@ -185,13 +193,55 @@ export const ChatHub: React.FC = () => {
     }
   }, [activeThreadId, loadActiveMessages, currentUser]);
 
-  // Only scroll message container directly, NEVER scroll window or viewport
+  // Keep the viewport anchored when older messages are prepended. New messages
+  // still scroll to the bottom as usual.
   useEffect(() => {
-    if (messagesContainerRef.current && messages.length > prevMessagesLengthRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    const container = messagesContainerRef.current;
+    if (container && messages.length > prevMessagesLengthRef.current) {
+      if (preserveScrollOnNextMessageUpdateRef.current) {
+        container.scrollTop += container.scrollHeight - previousMessagesScrollHeightRef.current;
+        preserveScrollOnNextMessageUpdateRef.current = false;
+      } else {
+        container.scrollTop = container.scrollHeight;
+      }
     }
     prevMessagesLengthRef.current = messages.length;
   }, [messages.length]);
+
+  const handleLoadOlderMessages = async () => {
+    if (isLoadingOlderMessages || !activeThreadId || !currentUser || messages.length === 0) return;
+    const threadId = activeThreadId;
+    const requestId = activeMessageRequestRef.current;
+    const oldestMessageAt = messages[0].createdAt;
+    setIsLoadingOlderMessages(true);
+    try {
+      const olderMessages = await storage.getChatMessages(
+        threadId,
+        60,
+        false,
+        new Date(oldestMessageAt).toISOString()
+      );
+      if (requestId !== activeMessageRequestRef.current || olderMessages.length === 0) {
+        if (requestId === activeMessageRequestRef.current) setHasOlderMessages(false);
+        return;
+      }
+      const container = messagesContainerRef.current;
+      previousMessagesScrollHeightRef.current = container?.scrollHeight || 0;
+      preserveScrollOnNextMessageUpdateRef.current = true;
+      setMessages((current) => {
+        const currentIds = new Set(current.map((message) => message.id));
+        return [
+          ...olderMessages.filter((message) => !currentIds.has(message.id)),
+          ...current,
+        ];
+      });
+      setHasOlderMessages(olderMessages.length === 60);
+    } catch (error) {
+      console.error('Failed to load older chat messages:', error);
+    } finally {
+      setIsLoadingOlderMessages(false);
+    }
+  };
 
   // Inspect thread transcript
   const handleInspectTranscript = async (th: ChatThread) => {
@@ -1468,6 +1518,18 @@ export const ChatHub: React.FC = () => {
 
                   {/* Messages Area */}
                   <div ref={messagesContainerRef} className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-3.5 bg-slate-50/50 dark:bg-black/20">
+                    {hasOlderMessages && (
+                      <div className="flex justify-center pb-2">
+                        <button
+                          type="button"
+                          onClick={handleLoadOlderMessages}
+                          disabled={isLoadingOlderMessages}
+                          className="px-3.5 py-2 rounded-xl bg-violet-500/10 hover:bg-violet-500/15 border border-violet-400/20 text-violet-700 dark:text-violet-200 text-[11px] font-semibold disabled:opacity-50 transition-colors"
+                        >
+                          {isLoadingOlderMessages ? 'Loading older messages…' : 'Load older messages'}
+                        </button>
+                      </div>
+                    )}
                     {messages.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2">
                         <MessageSquare className="w-10 h-10 opacity-30" />
