@@ -221,7 +221,7 @@ const FeedbackForm: React.FC<{ kind: 'feature' | 'bug' }> = ({ kind }) => {
       <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-cyan-500/20 text-xs text-slate-300">
         {isBug
           ? 'Something broken or acting weird? Tell us what happened and where. The more detail, the faster it can be fixed.'
-          : 'Have an idea that would make YouSong better? Describe it and an admin will take a look.'}
+          : 'Have an idea that would make YouSound better? Describe it and an admin will take a look.'}
       </div>
 
       {notice && (
