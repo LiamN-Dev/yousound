@@ -16,7 +16,7 @@ export const MediaCover: React.FC<MediaCoverProps> = ({
   src,
   alt,
   className = 'w-full h-full object-cover',
-  fallbackTitle = 'YouSong',
+  fallbackTitle = 'YouSound',
   fallbackGenre = 'Music',
   showBadge = false,
 }) => {
