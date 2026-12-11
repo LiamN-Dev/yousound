@@ -66,8 +66,9 @@ class StorageService {
   private syncInFlight: Promise<void> | null = null;
 
   constructor() {
+    // The auth provider starts one initial sync only when a session exists.
+    // Avoid nine anonymous API requests on every logged-out page load.
     this.init();
-    this.syncWithServer();
   }
 
   private init() {
