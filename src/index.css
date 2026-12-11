@@ -361,6 +361,13 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 /* Orbit accent overrides: unify legacy blue navigation controls with the violet/cyan palette. */
 .yousound-orbit-app .bg-blue-600,
 .yousound-orbit-app .bg-blue-500 {
+.yousound-orbit-app .dark\\:bg-blue-600,
+.yousound-orbit-app .dark\\:bg-blue-500 {
+  background-image: linear-gradient(135deg, #7c3aed, #6366f1) !important;
+  background-color: #6d28d9 !important;
+  color: #fff !important;
+}
+
   background-image: linear-gradient(135deg, #7c3aed, #6366f1) !important;
   background-color: #6d28d9 !important;
   color: #fff !important;
@@ -370,6 +377,12 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .yousound-orbit-app .hover\:bg-blue-600:hover {
   background-image: linear-gradient(135deg, #6d28d9, #4f46e5) !important;
   background-color: #5b21b6 !important;
+}
+
+.yousound-orbit-app .text-blue-700,
+.yousound-orbit-app .text-blue-800,
+.yousound-orbit-app .dark\\:text-blue-200 {
+  color: #8b5cf6 !important;
 }
 
 .yousound-orbit-app .text-blue-600,
