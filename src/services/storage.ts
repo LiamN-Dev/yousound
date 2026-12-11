@@ -2198,9 +2198,10 @@ class StorageService {
     }
   }
 
-  async getChatMessages(threadId: string): Promise<ChatMessage[]> {
+  async getChatMessages(threadId: string, limit: number = 60): Promise<ChatMessage[]> {
     try {
-      const res = await fetch(`/api/chat/messages/${encodeURIComponent(threadId)}`);
+      const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 60)));
+      const res = await fetch(`/api/chat/messages/${encodeURIComponent(threadId)}?limit=${safeLimit}`);
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
