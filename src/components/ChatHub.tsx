@@ -37,6 +37,7 @@ export const ChatHub: React.FC = () => {
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [allModerationMessages, setAllModerationMessages] = useState<ChatMessage[]>([]);
+  const [feedSearchQuery, setFeedSearchQuery] = useState('');
   const [pairingBlocks, setPairingBlocks] = useState<ChatPairingBlock[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -78,6 +79,7 @@ export const ChatHub: React.FC = () => {
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const prevMessagesLengthRef = useRef(0);
+  const activeMessageRequestRef = useRef(0);
 
   // Check if a thread has unread incoming messages
   const isThreadUnread = (th: ChatThread) => {
@@ -88,72 +90,88 @@ export const ChatHub: React.FC = () => {
     return new Date(th.lastMessageAt).getTime() > lastRead;
   };
 
-  // Load chat data
+  // Load only the data needed by the active admin workspace. The old implementation
+  // fetched the entire master feed and every moderation list on every refresh.
   const loadChatData = useCallback(async () => {
     if (!currentUser) return;
 
     try {
       if (isAdmin && adminViewMode === 'oversight') {
-        // Admin gets all requests, threads, live feed, blocks
+        const needsThreads = adminSubTab === 'threads' || adminSubTab === 'live-feed';
         const [reqs, thrs, allMsgs, blocks] = await Promise.all([
-          storage.getChatRequests(),
-          storage.getChatThreads(),
-          storage.getAllChatMessages(),
-          storage.getChatPairingBlocks(),
+          adminSubTab === 'approvals' ? storage.getChatRequests() : Promise.resolve(null),
+          needsThreads ? storage.getChatThreads() : Promise.resolve(null),
+          adminSubTab === 'live-feed' ? storage.getAllChatMessages() : Promise.resolve(null),
+          adminSubTab === 'restrictions' ? storage.getChatPairingBlocks() : Promise.resolve(null),
         ]);
-        setRequests(reqs);
-        setThreads(thrs);
-        setAllModerationMessages(allMsgs);
-        setPairingBlocks(blocks);
+        if (reqs) setRequests(reqs);
+        if (thrs) setThreads(thrs);
+        if (allMsgs) setAllModerationMessages(allMsgs);
+        if (blocks) setPairingBlocks(blocks);
       } else {
-        // Standard user or Admin in Personal mode gets their own requests and threads
+        // This endpoint scopes the result to the signed-in account on the server.
         const [reqs, thrs] = await Promise.all([
           storage.getChatRequests(currentUser.id),
           storage.getChatThreads(currentUser.id),
         ]);
         setRequests(reqs);
         setThreads(thrs);
-
-        // Auto select first thread if none selected
-        if (!activeThreadId && thrs.length > 0) {
-          setActiveThreadId(thrs[0].id);
-        }
+        setActiveThreadId((selectedId) =>
+          selectedId && thrs.some((thread) => thread.id === selectedId)
+            ? selectedId
+            : (thrs[0]?.id || null)
+        );
       }
     } catch (e) {
       console.error('Failed to load chat data:', e);
     }
-  }, [currentUser, isAdmin, adminViewMode, activeThreadId]);
+  }, [currentUser, isAdmin, adminViewMode, adminSubTab]);
 
-  // Load active thread messages
+  // Load messages only when the selected thread belongs in the current personal view.
+  // Admin oversight uses the separate transcript inspector, never the personal pane.
   const loadActiveMessages = useCallback(async () => {
-    if (!activeThreadId) return;
+    const requestId = ++activeMessageRequestRef.current;
+    if (!activeThreadId || !currentUser || (isAdmin && adminViewMode === 'oversight')) {
+      setMessages([]);
+      return;
+    }
+    const selectedThread = threads.find((thread) => thread.id === activeThreadId);
+    const isParticipant =
+      selectedThread &&
+      (selectedThread.user1Id === currentUser.id || selectedThread.user2Id === currentUser.id);
+    if (!isParticipant) {
+      setMessages([]);
+      return;
+    }
+
     try {
-      const msgs = await storage.getChatMessages(activeThreadId);
-      setMessages(msgs);
+      const msgs = await storage.getChatMessages(activeThreadId, 60);
+      if (requestId === activeMessageRequestRef.current) setMessages(msgs);
     } catch (e) {
       console.error('Failed to load messages:', e);
     }
-  }, [activeThreadId]);
+  }, [activeThreadId, currentUser, threads, isAdmin, adminViewMode]);
 
-  // Chat polling is deliberately slower: reloading all thread/message data every
-  // 3.5 seconds caused heavy repeated Supabase/Postgres egress.
+  // Poll less aggressively. Chat previews refresh every 30 seconds while visible;
+  // the notification component is separately throttled and pauses while Chat is open.
   useEffect(() => {
     const refreshVisibleChat = () => {
       if (document.visibilityState !== 'visible') return;
       loadChatData();
-      if (activeThreadId) loadActiveMessages();
+      loadActiveMessages();
     };
     refreshVisibleChat();
-    const interval = setInterval(refreshVisibleChat, 15000);
+    const interval = setInterval(refreshVisibleChat, 30000);
     document.addEventListener('visibilitychange', refreshVisibleChat);
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', refreshVisibleChat);
     };
-  }, [loadChatData, loadActiveMessages, activeThreadId]);
+  }, [loadChatData, loadActiveMessages]);
 
-  // Load messages when activeThreadId changes
+  // Load messages when the selected personal conversation changes.
   useEffect(() => {
+    setMessages([]);
     if (activeThreadId) {
       loadActiveMessages();
       if (currentUser) {
@@ -178,7 +196,7 @@ export const ChatHub: React.FC = () => {
   // Inspect thread transcript
   const handleInspectTranscript = async (th: ChatThread) => {
     setInspectingThread(th);
-    const msgs = await storage.getChatMessages(th.id);
+    const msgs = await storage.getChatMessages(th.id, 100);
     setInspectMessages(msgs);
   };
 
@@ -390,6 +408,14 @@ export const ChatHub: React.FC = () => {
   };
 
   const activeThread = (threads || []).find((t) => t.id === activeThreadId);
+  const normalizedFeedQuery = feedSearchQuery.trim().toLowerCase();
+  const filteredModerationMessages = allModerationMessages.filter((msg) => {
+    if (!normalizedFeedQuery) return true;
+    const thread = threads.find((item) => item.id === msg.threadId);
+    const participants = thread ? `${thread.user1Username} ${thread.user2Username}` : '';
+    return [msg.senderUsername, msg.content, participants]
+      .some((value) => String(value || '').toLowerCase().includes(normalizedFeedQuery));
+  });
   const otherUserName = activeThread
     ? (activeThread.user1Id === currentUser?.id
       ? activeThread.user2Username
@@ -480,7 +506,13 @@ export const ChatHub: React.FC = () => {
             {isAdmin && (
               <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10">
                 <button
-                  onClick={() => setAdminViewMode('oversight')}
+                  onClick={() => {
+                    setActiveThreadId(null);
+                    setMessages([]);
+                    setThreads([]);
+                    setAllModerationMessages([]);
+                    setAdminViewMode('oversight');
+                  }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                     adminViewMode === 'oversight'
                       ? 'bg-amber-500 text-white shadow-sm'
@@ -496,7 +528,13 @@ export const ChatHub: React.FC = () => {
                   )}
                 </button>
                 <button
-                  onClick={() => setAdminViewMode('messages')}
+                  onClick={() => {
+                    setActiveThreadId(null);
+                    setMessages([]);
+                    setThreads([]);
+                    setAllModerationMessages([]);
+                    setAdminViewMode('messages');
+                  }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                     adminViewMode === 'messages'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -712,54 +750,87 @@ export const ChatHub: React.FC = () => {
 
           {/* 2. LIVE MASTER FEED */}
           {adminSubTab === 'live-feed' && (
-            <div className="liquid-glass-surface rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
-                  Live Oversight Master Feed
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Real-time master stream of all user-to-user messages sent across YouSong.
-                </p>
+            <div className="liquid-glass-surface rounded-3xl p-5 sm:p-7 border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                    Conversation Activity
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    The 100 latest messages, grouped by sender and conversation context.
+                  </p>
+                </div>
+                <label className="relative block w-full lg:max-w-sm">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="search"
+                    value={feedSearchQuery}
+                    onChange={(e) => setFeedSearchQuery(e.target.value)}
+                    placeholder="Search people or message text…"
+                    aria-label="Search master feed"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/70 dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500/60"
+                  />
+                </label>
               </div>
 
-              {allModerationMessages.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                <span>{filteredModerationMessages.length} shown · {allModerationMessages.length} loaded</span>
+                <span>Newest first · Admin-only oversight</span>
+              </div>
+
+              {filteredModerationMessages.length === 0 ? (
                 <div className="py-12 text-center text-slate-400">
                   <Eye className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                  <p className="text-xs">No chat messages have been recorded yet.</p>
+                  <p className="text-xs">
+                    {allModerationMessages.length === 0
+                      ? 'No chat messages have been recorded yet.'
+                      : 'No messages match that search.'}
+                  </p>
                 </div>
               ) : (
-                <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
-                  {allModerationMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className="p-3.5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 flex items-start justify-between gap-4 hover:border-blue-500/30 transition-colors"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-blue-600 dark:text-blue-400">
-                            {msg.senderUsername}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {new Date(msg.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-800 dark:text-slate-200 font-sans break-words">
-                          {msg.content}
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          const th = threads.find((t) => t.id === msg.threadId);
-                          if (th) handleInspectTranscript(th);
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors"
+                <div className="space-y-2 max-h-[640px] overflow-y-auto pr-1">
+                  {filteredModerationMessages.map((msg) => {
+                    const thread = threads.find((t) => t.id === msg.threadId);
+                    return (
+                      <article
+                        key={msg.id}
+                        className="group p-3.5 sm:p-4 rounded-2xl bg-white/70 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/[0.07] flex items-start justify-between gap-3 hover:border-blue-500/30 hover:bg-white dark:hover:bg-white/[0.045] transition-colors"
                       >
-                        <Eye className="w-3 h-3" />
-                        <span>Inspect Thread</span>
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-bold text-xs text-blue-700 dark:text-blue-300">
+                              {msg.senderUsername}
+                            </span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                              {thread
+                                ? `${thread.user1Username} ↔ ${thread.user2Username}`
+                                : 'Conversation'}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {new Date(msg.createdAt).toLocaleString([], {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200 break-words whitespace-pre-wrap">
+                            {msg.content}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => thread && handleInspectTranscript(thread)}
+                          disabled={!thread}
+                          className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 text-[11px] font-semibold shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                          title="Inspect this conversation"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Inspect</span>
+                        </button>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
