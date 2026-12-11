@@ -82,7 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               Member Access
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              YouSong Studio
+              YouSound Studio
             </p>
           </div>
           <button
