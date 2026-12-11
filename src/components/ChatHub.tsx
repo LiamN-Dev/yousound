@@ -221,7 +221,8 @@ export const ChatHub: React.FC = () => {
         threadId,
         60,
         false,
-        new Date(oldestMessageAt).toISOString()
+        new Date(oldestMessageAt).toISOString(),
+        messages[0].id
       );
       if (requestId !== activeMessageRequestRef.current || olderMessages.length === 0) {
         if (requestId === activeMessageRequestRef.current) setHasOlderMessages(false);
