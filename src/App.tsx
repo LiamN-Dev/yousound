@@ -84,6 +84,11 @@ const MainAppContent: React.FC = () => {
     }
   }, [dynamicGenres, selectedGenre]);
 
+  // A hosting-dashboard emergency lock must be visible even when the visitor is logged out.
+  if (maintenanceState.emergency) {
+    return <MaintenanceScreen onOpenAdminAuth={() => setIsAuthOpen(true)} />;
+  }
+
   // 1. MANDATORY LOGIN GATE: Nobody can view or see the site until they log in!
   if (!currentUser) {
     return <LoginGate />;
