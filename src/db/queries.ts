@@ -1264,29 +1264,36 @@ export async function deleteChatMessageDb(messageId: string) {
   return true;
 }
 
-export async function getChatMessagesDb(threadId: string) {
-  if (!(await checkSqlAvailability())) return localStore.getChatMessages(threadId);
+export async function getChatMessagesDb(threadId: string, limitCount: number = 60) {
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limitCount) || 60)));
+  if (!(await checkSqlAvailability())) {
+    return localStore.getChatMessages(threadId).slice(-safeLimit);
+  }
   try {
-    return await db
+    // Fetch newest first with a hard limit, then restore chronological order for the UI.
+    const rows = await db
       .select()
       .from(chatMessages)
       .where(eq(chatMessages.threadId, threadId))
-      .orderBy(asc(chatMessages.createdAt));
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(safeLimit);
+    return rows.reverse();
   } catch (err) {
     noteDbError('getChatMessagesDb', err);
     console.error('[Chat] getChatMessagesDb failed:', err);
-    return localStore.getChatMessages(threadId);
+    return localStore.getChatMessages(threadId).slice(-safeLimit);
   }
 }
 
-export async function getAllChatMessagesDb(limitCount: number = 200) {
-  if (!(await checkSqlAvailability())) return localStore.getAllChatMessages(limitCount);
+export async function getAllChatMessagesDb(limitCount: number = 100) {
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limitCount) || 100)));
+  if (!(await checkSqlAvailability())) return localStore.getAllChatMessages(safeLimit);
   try {
-    return await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(limitCount);
+    return await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(safeLimit);
   } catch (err) {
     noteDbError('getAllChatMessagesDb', err);
     console.error('[Chat] getAllChatMessagesDb failed:', err);
-    return localStore.getAllChatMessages(limitCount);
+    return localStore.getAllChatMessages(safeLimit);
   }
 }
 
