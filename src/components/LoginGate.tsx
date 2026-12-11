@@ -42,7 +42,7 @@ export const LoginGate: React.FC = () => {
     try {
       const res = await login(username.trim(), password);
       if (res.success && res.user) {
-        setSuccessMsg('✓ Authenticated! Entering YouSong...');
+        setSuccessMsg('✓ Authenticated! Entering YouSound...');
         // State updates immediately through AuthContext and transitions App seamlessly
       } else {
         setErrorMsg(res.error || 'Failed to sign in. Please verify your credentials.');
