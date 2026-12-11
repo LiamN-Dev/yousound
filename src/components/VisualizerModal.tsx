@@ -141,7 +141,7 @@ export const VisualizerModal: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping" />
             <span className="text-xs uppercase tracking-widest text-blue-300/90 font-mono">
-              YouSong Studio Visualizer
+              YouSound Orbit Visualizer
             </span>
           </div>
 
