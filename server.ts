@@ -2539,30 +2539,37 @@ app.post('/api/admin/banner', postBannerHandler);
 
 app.get('/api/maintenance', async (req: Request, res: Response) => {
   try {
-    const storedMaintenance = (await getSettingDb('maintenance')) || {
-      enabled: false,
-      message: 'System maintenance in progress.',
-      updatedAt: new Date().toISOString(),
-      hasCountdown: false,
-      estimatedFinishTime: null,
-      autoDisableOnCountdown: false,
-    };
-    const emergencyLockdown = process.env.EMERGENCY_MAINTENANCE_MODE === 'true';
-    const maintenance = emergencyLockdown
-      ? {
-          ...storedMaintenance,
+    // The emergency recovery page must still render if Postgres/Supabase is offline.
+    // Return the environment-controlled state before touching the database.
+    if (process.env.EMERGENCY_MAINTENANCE_MODE === 'true') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({
+        maintenance: {
           enabled: true,
           message: 'YouSound is temporarily offline while the owner performs emergency maintenance. Please check the status page for updates.',
+          updatedAt: new Date().toISOString(),
           hasCountdown: false,
           estimatedFinishTime: null,
           autoDisableOnCountdown: false,
           emergency: true,
-        }
-      : { ...storedMaintenance, emergency: false };
+        },
+      });
+    }
+
+    const maintenance = {
+      ...((await getSettingDb('maintenance')) || {
+        enabled: false,
+        message: 'System maintenance in progress.',
+        updatedAt: new Date().toISOString(),
+        hasCountdown: false,
+        estimatedFinishTime: null,
+        autoDisableOnCountdown: false,
+      }),
+      emergency: false,
+    };
 
     // Auto-disable maintenance mode if countdown timer reached zero and setting is enabled
     if (
-      !emergencyLockdown &&
       maintenance.enabled &&
       maintenance.hasCountdown &&
       maintenance.autoDisableOnCountdown &&
