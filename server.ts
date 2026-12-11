@@ -917,7 +917,7 @@ app.get('/api/status', async (req: Request, res: Response) => {
     const dbOnline = await checkSqlAvailability();
     res.json({
       status: 'online',
-      appName: 'YouSong',
+      appName: 'YouSound',
       creator: 'Admin',
       database: dbOnline
         ? 'PostgreSQL (saved permanently)'
