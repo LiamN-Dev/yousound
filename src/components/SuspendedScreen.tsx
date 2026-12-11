@@ -34,6 +34,9 @@ export const SuspendedScreen: React.FC = () => {
     logout();
   }, [logout]);
 
+  // Load the appeal thread once when this screen opens. The previous 15-second
+  // loop re-checked approval, re-read/created the thread, and reloaded its transcript
+  // on every tick even when nothing had changed.
   useEffect(() => {
     if (!userId || !username) return;
 
@@ -41,18 +44,16 @@ export const SuspendedScreen: React.FC = () => {
 
     const fetchAppealData = async () => {
       try {
-        // 1. Check if administrator lifted suspension
         const userCheck = await checkUserApproval(userId);
         if (userCheck && !userCheck.isSuspended) {
           refreshState();
           return;
         }
 
-        // 2. Fetch or create direct appeal thread
         const th = await storage.getOrCreateAppealThread(userId, username);
         if (isMounted && th) {
           setAppealThread(th);
-          const msgs = await storage.getChatMessages(th.id);
+          const msgs = await storage.getChatMessages(th.id, 60);
           if (isMounted) setMessages(msgs);
         }
       } catch (e) {
@@ -63,15 +64,57 @@ export const SuspendedScreen: React.FC = () => {
     };
 
     fetchAppealData();
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') fetchAppealData();
-    }, 15000);
+    return () => {
+      isMounted = false;
+    };
+  }, [userId, username, checkUserApproval, refreshState]);
 
+  // Suspension status is a small, separate check. It does not re-create the appeal
+  // thread or fetch message history every time the status is checked.
+  useEffect(() => {
+    if (!userId) return;
+
+    const checkSuspensionStatus = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const userCheck = await checkUserApproval(userId);
+        if (userCheck && !userCheck.isSuspended) refreshState();
+      } catch (e) {
+        console.error('Error checking appeal status:', e);
+      }
+    };
+
+    const interval = setInterval(checkSuspensionStatus, 120000);
+    document.addEventListener('visibilitychange', checkSuspensionStatus);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', checkSuspensionStatus);
+    };
+  }, [userId, checkUserApproval, refreshState]);
+
+  // Only refresh the open appeal's latest messages once per minute while visible.
+  useEffect(() => {
+    if (!appealThread?.id) return;
+
+    let isMounted = true;
+    const refreshAppealMessages = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const msgs = await storage.getChatMessages(appealThread.id, 60);
+        if (isMounted) setMessages(msgs);
+      } catch (e) {
+        console.error('Error refreshing appeal messages:', e);
+      }
+    };
+
+    const interval = setInterval(refreshAppealMessages, 60000);
+    document.addEventListener('visibilitychange', refreshAppealMessages);
     return () => {
       isMounted = false;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshAppealMessages);
     };
-  }, [userId, username, checkUserApproval, refreshState]);
+  }, [appealThread?.id]);
 
   useEffect(() => {
     if (containerRef.current && messages.length > prevCountRef.current) {
