@@ -2841,7 +2841,13 @@ app.get('/api/chat/messages/:threadId', async (req: Request, res: Response) => {
   try {
     const { threadId } = req.params;
     const me = getAuthUser(req);
-    if (me.role !== 'admin') {
+    const oversightRequested = String(req.query.oversight || '') === 'true';
+    if (oversightRequested && me.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator oversight permission required' });
+    }
+    // Even administrators are participant-scoped in their personal inbox.
+    // Cross-account transcript inspection must be an explicit oversight request.
+    if (!oversightRequested) {
       const thread: any = await getChatThreadByIdDb(threadId);
       if (!thread || (thread.user1Id !== me.uid && thread.user2Id !== me.uid)) {
         return res.status(403).json({ error: 'You are not part of this conversation' });
