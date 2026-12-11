@@ -27,7 +27,7 @@ export const ChatSideNotification: React.FC<ChatSideNotificationProps> = ({
   const toastTimeoutRef = useRef<any>(null);
 
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || isChatActive) return;
 
     const pollIncoming = async () => {
       if (document.visibilityState !== 'visible') return;
@@ -63,7 +63,7 @@ export const ChatSideNotification: React.FC<ChatSideNotificationProps> = ({
       }
     };
     pollIncoming();
-    const interval = setInterval(pollIncoming, 15000);
+    const interval = setInterval(pollIncoming, 60000);
 
     return () => {
       clearInterval(interval);
