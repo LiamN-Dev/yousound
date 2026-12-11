@@ -356,3 +356,117 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   width: 6px;
   height: 6px;
 }
+
+
+/* YouSound Orbit — premium midnight-glass visual system */
+.yousound-orbit-app {
+  min-height: 100vh;
+  background-color: #f6f6fb;
+  background-image:
+    radial-gradient(ellipse 65% 34% at 50% -8%, rgba(139, 92, 246, 0.12), transparent 72%),
+    radial-gradient(ellipse 34% 42% at 100% 38%, rgba(6, 182, 212, 0.055), transparent 76%);
+}
+
+html.dark .yousound-orbit-app {
+  background-color: #080811;
+  background-image:
+    radial-gradient(ellipse 70% 38% at 50% -10%, rgba(124, 58, 237, 0.19), transparent 70%),
+    radial-gradient(ellipse 36% 45% at 100% 36%, rgba(6, 182, 212, 0.075), transparent 76%),
+    radial-gradient(ellipse 42% 32% at 0% 88%, rgba(79, 70, 229, 0.06), transparent 80%);
+}
+
+.yousound-floating-nav {
+  box-shadow: 0 18px 60px -28px rgba(15, 12, 34, 0.35), inset 0 1px 0 rgba(255,255,255,0.65);
+}
+
+html.dark .yousound-floating-nav {
+  box-shadow: 0 24px 80px -32px rgba(0,0,0,0.82), inset 0 1px 0 rgba(255,255,255,0.07);
+}
+
+.yousound-orbit-app .liquid-glass-surface {
+  background: rgba(255,255,255,0.72);
+  border: 1px solid rgba(148,163,184,0.20);
+  border-radius: 26px;
+  box-shadow: 0 18px 50px -34px rgba(20, 18, 45, 0.28), inset 0 1px 0 rgba(255,255,255,0.85);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+html.dark .yousound-orbit-app .liquid-glass-surface {
+  background: linear-gradient(145deg, rgba(21,20,36,0.82), rgba(13,13,24,0.72));
+  border: 1px solid rgba(196,181,253,0.11);
+  box-shadow: 0 24px 70px -42px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.065);
+}
+
+.yousound-orbit-app .liquid-glass-card {
+  background: rgba(255,255,255,0.78);
+  border: 1px solid rgba(148,163,184,0.19);
+  border-radius: 22px;
+  box-shadow: 0 14px 38px -30px rgba(24,24,48,0.32);
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), border-color .24s ease, box-shadow .24s ease;
+}
+
+.yousound-orbit-app .liquid-glass-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(139,92,246,0.34);
+  box-shadow: 0 24px 50px -32px rgba(91,65,170,0.28);
+}
+
+html.dark .yousound-orbit-app .liquid-glass-card {
+  background: linear-gradient(145deg, rgba(24,23,41,0.76), rgba(14,14,25,0.72));
+  border-color: rgba(255,255,255,0.075);
+  box-shadow: 0 18px 46px -34px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.045);
+}
+
+html.dark .yousound-orbit-app .liquid-glass-card:hover {
+  background: linear-gradient(145deg, rgba(35,31,58,0.88), rgba(17,18,32,0.82));
+  border-color: rgba(167,139,250,0.28);
+  box-shadow: 0 24px 55px -35px rgba(109,75,190,0.28), inset 0 1px 0 rgba(255,255,255,0.075);
+}
+
+.yousound-orbit-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.yousound-orbit-app select,
+.yousound-orbit-app textarea {
+  border-radius: 14px;
+}
+
+.yousound-orbit-app button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.yousound-orbit-app button:focus-visible,
+.yousound-orbit-app a:focus-visible,
+.yousound-orbit-app input:focus-visible,
+.yousound-orbit-app select:focus-visible,
+.yousound-orbit-app textarea:focus-visible {
+  outline: 2px solid rgba(167,139,250,0.82);
+  outline-offset: 3px;
+}
+
+.chat-premium .liquid-glass-surface {
+  border-radius: 24px;
+}
+
+.chat-premium article {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (max-width: 767px) {
+  .yousound-floating-nav {
+    top: 0.5rem;
+    width: calc(100% - 1rem);
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yousound-orbit-app *,
+  .yousound-orbit-app *::before,
+  .yousound-orbit-app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
