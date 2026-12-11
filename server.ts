@@ -2539,7 +2539,7 @@ app.post('/api/admin/banner', postBannerHandler);
 
 app.get('/api/maintenance', async (req: Request, res: Response) => {
   try {
-    const maintenance = (await getSettingDb('maintenance')) || {
+    const storedMaintenance = (await getSettingDb('maintenance')) || {
       enabled: false,
       message: 'System maintenance in progress.',
       updatedAt: new Date().toISOString(),
@@ -2547,9 +2547,22 @@ app.get('/api/maintenance', async (req: Request, res: Response) => {
       estimatedFinishTime: null,
       autoDisableOnCountdown: false,
     };
+    const emergencyLockdown = process.env.EMERGENCY_MAINTENANCE_MODE === 'true';
+    const maintenance = emergencyLockdown
+      ? {
+          ...storedMaintenance,
+          enabled: true,
+          message: 'YouSound is temporarily offline while the owner performs emergency maintenance. Please check the status page for updates.',
+          hasCountdown: false,
+          estimatedFinishTime: null,
+          autoDisableOnCountdown: false,
+          emergency: true,
+        }
+      : { ...storedMaintenance, emergency: false };
 
     // Auto-disable maintenance mode if countdown timer reached zero and setting is enabled
     if (
+      !emergencyLockdown &&
       maintenance.enabled &&
       maintenance.hasCountdown &&
       maintenance.autoDisableOnCountdown &&
