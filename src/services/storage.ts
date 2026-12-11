@@ -2202,13 +2202,15 @@ class StorageService {
     threadId: string,
     limit: number = 60,
     oversight: boolean = false,
-    beforeCreatedAt?: string
+    beforeCreatedAt?: string,
+    beforeMessageId?: string
   ): Promise<ChatMessage[]> {
     try {
       const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 60)));
       const oversightQuery = oversight ? '&oversight=true' : '';
       const beforeQuery = beforeCreatedAt ? `&before=${encodeURIComponent(beforeCreatedAt)}` : '';
-      const res = await fetch(`/api/chat/messages/${encodeURIComponent(threadId)}?limit=${safeLimit}${oversightQuery}${beforeQuery}`);
+      const beforeIdQuery = beforeMessageId ? `&beforeId=${encodeURIComponent(beforeMessageId)}` : '';
+      const res = await fetch(`/api/chat/messages/${encodeURIComponent(threadId)}?limit=${safeLimit}${oversightQuery}${beforeQuery}${beforeIdQuery}`);
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
