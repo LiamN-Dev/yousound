@@ -2267,8 +2267,38 @@ class StorageService {
 
   async clearChatThreadMessages(threadId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const msgs = await this.getChatMessages(threadId);
-      await Promise.all(msgs.map((m) => this.deleteChatMessage(m.id)));
+      // Read and delete in cursor-based pages so the 60/100-message default cap
+      // never leaves older history behind when a user explicitly clears a thread.
+      let beforeCreatedAt: string | undefined;
+      let beforeMessageId: string | undefined;
+
+      while (true) {
+        const page = await this.getChatMessages(
+          threadId,
+          100,
+          false,
+          beforeCreatedAt,
+          beforeMessageId
+        );
+        if (page.length === 0) break;
+
+        const oldest = page[0];
+        for (let index = 0; index < page.length; index += 20) {
+          const batch = page.slice(index, index + 20);
+          const results = await Promise.all(batch.map((message) => this.deleteChatMessage(message.id)));
+          const failed = results.find((result) => !result.success);
+          if (failed) return { success: false, error: failed.error || 'Could not clear every message' };
+        }
+
+        if (page.length < 100) break;
+        const nextCreatedAt = new Date(oldest.createdAt).toISOString();
+        if (nextCreatedAt === beforeCreatedAt && oldest.id === beforeMessageId) {
+          return { success: false, error: 'Message history pagination did not advance' };
+        }
+        beforeCreatedAt = nextCreatedAt;
+        beforeMessageId = oldest.id;
+      }
+
       return { success: true };
     } catch (e: any) {
       return { success: false, error: e.message || 'Network error' };
