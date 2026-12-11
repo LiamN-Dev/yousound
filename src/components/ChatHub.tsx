@@ -196,7 +196,7 @@ export const ChatHub: React.FC = () => {
   // Inspect thread transcript
   const handleInspectTranscript = async (th: ChatThread) => {
     setInspectingThread(th);
-    const msgs = await storage.getChatMessages(th.id, 100);
+    const msgs = await storage.getChatMessages(th.id, 100, true);
     setInspectMessages(msgs);
   };
 
