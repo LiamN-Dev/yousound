@@ -1,4 +1,4 @@
-import { eq, desc, and, or, asc, inArray, isNotNull, lte, ilike, sql } from 'drizzle-orm';
+import { eq, desc, and, or, asc, inArray, isNotNull, lte, lt, ilike, sql } from 'drizzle-orm';
 import { db, checkSqlAvailability, noteDbError, createPool, getDatabaseHealth } from './index.ts';
 import { localStore } from './localStore.ts';
 import {
@@ -1264,24 +1264,42 @@ export async function deleteChatMessageDb(messageId: string) {
   return true;
 }
 
-export async function getChatMessagesDb(threadId: string, limitCount: number = 60) {
+export async function getChatMessagesDb(
+  threadId: string,
+  limitCount: number = 60,
+  beforeCreatedAt?: string
+) {
   const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limitCount) || 60)));
+  const parsedBefore = beforeCreatedAt ? new Date(beforeCreatedAt) : null;
+  const beforeDate = parsedBefore && !Number.isNaN(parsedBefore.getTime()) ? parsedBefore : null;
   if (!(await checkSqlAvailability())) {
-    return localStore.getChatMessages(threadId).slice(-safeLimit);
+    const all = localStore.getChatMessages(threadId);
+    const eligible = beforeDate
+      ? all.filter((message) => new Date(message.createdAt).getTime() < beforeDate.getTime())
+      : all;
+    return eligible.slice(-safeLimit);
   }
   try {
-    // Fetch newest first with a hard limit, then restore chronological order for the UI.
+    // Fetch newest-first in small windows. "before" is only used when the user
+    // explicitly requests older history; normal polling never reloads the archive.
+    const filter = beforeDate
+      ? and(eq(chatMessages.threadId, threadId), lt(chatMessages.createdAt, beforeDate))
+      : eq(chatMessages.threadId, threadId);
     const rows = await db
       .select()
       .from(chatMessages)
-      .where(eq(chatMessages.threadId, threadId))
+      .where(filter)
       .orderBy(desc(chatMessages.createdAt))
       .limit(safeLimit);
     return rows.reverse();
   } catch (err) {
     noteDbError('getChatMessagesDb', err);
     console.error('[Chat] getChatMessagesDb failed:', err);
-    return localStore.getChatMessages(threadId).slice(-safeLimit);
+    const all = localStore.getChatMessages(threadId);
+    const eligible = beforeDate
+      ? all.filter((message) => new Date(message.createdAt).getTime() < beforeDate.getTime())
+      : all;
+    return eligible.slice(-safeLimit);
   }
 }
 
