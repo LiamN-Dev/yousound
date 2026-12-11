@@ -1267,37 +1267,57 @@ export async function deleteChatMessageDb(messageId: string) {
 export async function getChatMessagesDb(
   threadId: string,
   limitCount: number = 60,
-  beforeCreatedAt?: string
+  beforeCreatedAt?: string,
+  beforeMessageId?: string
 ) {
   const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limitCount) || 60)));
   const parsedBefore = beforeCreatedAt ? new Date(beforeCreatedAt) : null;
   const beforeDate = parsedBefore && !Number.isNaN(parsedBefore.getTime()) ? parsedBefore : null;
+  const sortAscending = (a: any, b: any) =>
+    new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() ||
+    String(a.id).localeCompare(String(b.id));
   if (!(await checkSqlAvailability())) {
-    const all = localStore.getChatMessages(threadId);
+    const all = localStore.getChatMessages(threadId).sort(sortAscending);
     const eligible = beforeDate
-      ? all.filter((message) => new Date(message.createdAt).getTime() < beforeDate.getTime())
+      ? all.filter((message) => {
+          const time = new Date(message.createdAt).getTime();
+          return time < beforeDate.getTime() ||
+            (time === beforeDate.getTime() && Boolean(beforeMessageId) && String(message.id) < beforeMessageId!);
+        })
       : all;
     return eligible.slice(-safeLimit);
   }
   try {
-    // Fetch newest-first in small windows. "before" is only used when the user
-    // explicitly requests older history; normal polling never reloads the archive.
-    const filter = beforeDate
-      ? and(eq(chatMessages.threadId, threadId), lt(chatMessages.createdAt, beforeDate))
+    // Use timestamp + id as a stable cursor so messages written in the same
+    // millisecond are not skipped when users page backwards.
+    const cursorFilter = beforeDate
+      ? beforeMessageId
+        ? or(
+            lt(chatMessages.createdAt, beforeDate),
+            and(eq(chatMessages.createdAt, beforeDate), lt(chatMessages.id, beforeMessageId))
+          )
+        : lt(chatMessages.createdAt, beforeDate)
+      : undefined;
+    const filter = cursorFilter
+      ? and(eq(chatMessages.threadId, threadId), cursorFilter)
       : eq(chatMessages.threadId, threadId);
     const rows = await db
       .select()
       .from(chatMessages)
       .where(filter)
-      .orderBy(desc(chatMessages.createdAt))
+      .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
       .limit(safeLimit);
     return rows.reverse();
   } catch (err) {
     noteDbError('getChatMessagesDb', err);
     console.error('[Chat] getChatMessagesDb failed:', err);
-    const all = localStore.getChatMessages(threadId);
+    const all = localStore.getChatMessages(threadId).sort(sortAscending);
     const eligible = beforeDate
-      ? all.filter((message) => new Date(message.createdAt).getTime() < beforeDate.getTime())
+      ? all.filter((message) => {
+          const time = new Date(message.createdAt).getTime();
+          return time < beforeDate.getTime() ||
+            (time === beforeDate.getTime() && Boolean(beforeMessageId) && String(message.id) < beforeMessageId!);
+        })
       : all;
     return eligible.slice(-safeLimit);
   }
